@@ -1,5 +1,7 @@
 package ru.vsu.file.repository;
 
+import ru.vsu.file.component.exception.ArchiveAlreadyExistsException;
+import ru.vsu.file.component.exception.ArchiveNotFoundException;
 import ru.vsu.file.model.entity.Archive;
 
 import java.time.Instant;
@@ -57,11 +59,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     private Archive create(Archive archive) {
         if (existByName(archive.getArchiveName())) {
-            throw new IllegalArgumentException(
-                    "archive with name %s already exist".formatted(
-                            archive.getArchiveName()
-                    )
-            );
+            throw new ArchiveAlreadyExistsException(archive.getArchiveName());
         }
 
         Archive newArchive = new Archive(
@@ -80,9 +78,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
         String newName = newArchive.getArchiveName();
         if (!oldArchive.getArchiveName().equals(newName)) {
             if (existByName(newName)) {
-                throw new IllegalArgumentException(
-                        "archive with name %s already exist".formatted(newArchive.getArchiveName())
-                );
+                throw new ArchiveAlreadyExistsException(newArchive.getArchiveName());
             }
 
             oldArchive.setArchiveName(newName);
@@ -97,7 +93,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
     @Override
     public Archive delete(String archiveName) {
         Archive archive = findByName(archiveName).orElseThrow(
-                () -> new IllegalArgumentException("this archive does not exist")
+                () -> new ArchiveNotFoundException(archiveName)
         );
 
         archiveList.remove(archive);

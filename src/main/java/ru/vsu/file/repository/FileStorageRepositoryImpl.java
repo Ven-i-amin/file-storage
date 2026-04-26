@@ -1,5 +1,11 @@
 package ru.vsu.file.repository;
 
+import ru.vsu.file.component.exception.ArchiveAlreadyExistsException;
+import ru.vsu.file.component.exception.ArchiveNotFoundException;
+import ru.vsu.file.component.exception.FileAlreadyExistsException;
+import ru.vsu.file.component.exception.FileNotFoundException;
+import ru.vsu.file.component.exception.InternalServerException;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -10,10 +16,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 public class FileStorageRepositoryImpl implements FileStorageRepository {
-    public static final String FILE_DOES_NOT_EXIST = "file with name %s in archive %s does not exist in memory";
-    public static final String FILE_ALREADY_EXIST = "file with name %s in archive %s already exists in memory";
-    public static final String ARCHIVE_ALREADY_EXIST = "archive with name %s already exists in memory";
-    public static final String ARCHIVE_DOES_NOT_EXIST = "archive with name %s does not exist in memory";
     private final Path storagePath;
 
     public FileStorageRepositoryImpl(String storagePath) {
@@ -26,7 +28,7 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         try {
             Files.createDirectory(this.storagePath);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException("failed to create storage directory %s".formatted(this.storagePath), e);
         }
     }
 
@@ -35,15 +37,13 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         Path directoryPath = storagePath.resolve(archiveName);
 
         if (Files.exists(directoryPath)) {
-            throw new IllegalArgumentException(
-                    ARCHIVE_ALREADY_EXIST.formatted(archiveName)
-            );
+            throw new ArchiveAlreadyExistsException(archiveName);
         }
 
         try {
             Files.createDirectory(directoryPath);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException("failed to create archive %s".formatted(archiveName), e);
         }
     }
 
@@ -52,23 +52,22 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         Path directoryPath = storagePath.resolve(archiveName);
 
         if (!Files.exists(directoryPath)) {
-            throw new IllegalArgumentException(
-                    ARCHIVE_DOES_NOT_EXIST.formatted(archiveName)
-            );
+            throw new ArchiveNotFoundException(archiveName);
         }
 
         Path newDirectoryPath = storagePath.resolve(newArchiveName);
 
         if (Files.exists(newDirectoryPath)) {
-            throw new IllegalArgumentException(
-                    ARCHIVE_ALREADY_EXIST.formatted(newArchiveName)
-            );
+            throw new ArchiveAlreadyExistsException(newArchiveName);
         }
 
         try {
             Files.move(directoryPath, newDirectoryPath);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException(
+                    "failed to rename archive %s to %s".formatted(archiveName, newArchiveName),
+                    e
+            );
         }
     }
 
@@ -78,12 +77,10 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
 
         try {
             if (!Files.deleteIfExists(directoryPath)) {
-                throw new IllegalArgumentException(
-                        ARCHIVE_DOES_NOT_EXIST.formatted(archiveName)
-                );
+                throw new ArchiveNotFoundException(archiveName);
             }
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException("failed to remove archive %s".formatted(archiveName), e);
         }
     }
 
@@ -92,12 +89,7 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
 
         if (!Files.exists(filePath)) {
-            throw new IllegalArgumentException(
-                    FILE_DOES_NOT_EXIST.formatted(
-                            fileName,
-                            archiveName
-                    )
-            );
+            throw new FileNotFoundException(archiveName, fileName);
         }
 
         InputStream file;
@@ -105,7 +97,10 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         try {
             file = Files.newInputStream(filePath);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException(
+                    "failed to read file %s from archive %s".formatted(fileName, archiveName),
+                    e
+            );
         }
 
         return file;
@@ -116,15 +111,13 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         Path directoryPath = storagePath.resolve(archiveName);
 
         if (!Files.exists(directoryPath)) {
-            throw new IllegalArgumentException(
-                    ARCHIVE_ALREADY_EXIST.formatted(archiveName)
-            );
+            throw new ArchiveNotFoundException(archiveName);
         }
 
         try (Stream<Path> filesPaths = Files.list(directoryPath)) {
             return filesPaths.map(this::findFileInDirectory).toList();
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException("failed to read archive %s files".formatted(archiveName), e);
         }
     }
 
@@ -133,28 +126,34 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
 
         if (Files.exists(filePath)) {
-            throw new IllegalArgumentException(
-                    FILE_DOES_NOT_EXIST.formatted(
-                            fileName,
-                            archiveName
-                    )
-            );
+            throw new FileAlreadyExistsException(archiveName, fileName);
         }
 
         try {
             Files.copy(fileStream, filePath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException(
+                    "failed to save file %s to archive %s".formatted(fileName, archiveName),
+                    e
+            );
         }
     }
 
     @Override
     public void updateFile(String archiveName, String fileName, InputStream fileStream) {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
+
+        if (!Files.exists(filePath)) {
+            throw new FileNotFoundException(archiveName, fileName);
+        }
+
         try {
             Files.copy(fileStream, filePath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage());
+            throw new InternalServerException(
+                    "failed to update file %s in archive %s".formatted(fileName, archiveName),
+                    e
+            );
         }
     }
 
@@ -166,18 +165,16 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
             Path filePath = directoryPath.resolve(fileName);
 
             if (Files.exists(filePath)) {
-                throw new IllegalArgumentException(
-                        FILE_ALREADY_EXIST.formatted(
-                                fileName,
-                                archiveName
-                        )
-                );
+                throw new FileAlreadyExistsException(archiveName, fileName);
             }
 
             try {
                 Files.copy(fileInput, filePath, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
-                throw new RuntimeException(e.getMessage());
+                throw new InternalServerException(
+                        "failed to save file %s to archive %s".formatted(fileName, archiveName),
+                        e
+                );
             }
         });
     }
@@ -188,15 +185,13 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
 
         try {
             if (!Files.deleteIfExists(filePath)) {
-                throw new IllegalArgumentException(
-                        FILE_DOES_NOT_EXIST.formatted(
-                                fileName,
-                                archiveName
-                        )
-                );
+                throw new FileNotFoundException(archiveName, fileName);
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new InternalServerException(
+                    "failed to remove file %s from archive %s".formatted(fileName, archiveName),
+                    e
+            );
         }
     }
 
@@ -204,7 +199,7 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         try {
             return Files.newInputStream(filePath);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new InternalServerException("failed to read file %s".formatted(filePath.getFileName()), e);
         }
     }
 }

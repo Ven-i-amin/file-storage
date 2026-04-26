@@ -1,6 +1,6 @@
 package ru.vsu.file.repository;
 
-import org.lang.java.model.entity.Archive;
+import ru.vsu.file.model.entity.Archive;
 
 import java.util.List;
 import java.util.Optional;

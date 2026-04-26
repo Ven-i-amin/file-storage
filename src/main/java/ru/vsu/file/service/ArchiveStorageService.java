@@ -1,7 +1,7 @@
 package ru.vsu.file.service;
 
-import org.lang.java.model.dto.ArchiveDto;
-import org.lang.java.model.request.ArchiveCreateRequest;
+import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.request.ArchiveCreateRequest;
 
 import java.io.InputStream;
 import java.util.List;

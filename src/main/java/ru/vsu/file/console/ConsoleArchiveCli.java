@@ -33,7 +33,7 @@ public class ConsoleArchiveCli implements CommandLineRunner {
         printWelcome();
 
         try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
-            while (true) {
+            do {
                 System.out.print(PROMPT);
 
                 if (!scanner.hasNextLine()) {
@@ -52,7 +52,7 @@ public class ConsoleArchiveCli implements CommandLineRunner {
                 }
 
                 execute(line);
-            }
+            } while (true);
         }
     }
 

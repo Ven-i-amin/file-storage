@@ -8,10 +8,19 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public class ArchiveRepositoryInMemory implements ArchiveRepository {
     private long id = 0;
-    private final List<Archive> archiveList = new ArrayList<>();
+    private final List<Archive> archiveList;
+
+    public ArchiveRepositoryInMemory() {
+        archiveList = new ArrayList<>();
+    }
+
+    public ArchiveRepositoryInMemory(List<Archive> archiveList) {
+        this.archiveList = archiveList;
+    }
 
     @Override
     public Optional<Archive> findById(Long archiveId) {
@@ -99,6 +108,51 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
         archiveList.remove(archive);
 
         return archive;
+    }
+
+    @Override
+    public Archive addFile(String archiveName, String fileName) {
+        Archive archive = findByName(archiveName).orElseThrow(
+                () -> new ArchiveNotFoundException(archiveName)
+        );
+
+        List<String> fileNames = archive.getFileNames();
+
+        if (fileNames.contains(fileName)) {
+            throw new RuntimeException("archive %s already has file %s".formatted(archiveName, fileName));
+        }
+
+        List<String> updatedFileList = Stream.concat(
+                fileNames.stream(),
+                Stream.of(fileName)
+        ).toList();
+
+        archive.setFileNames(updatedFileList);
+
+        return new Archive(archive);
+    }
+
+    @Override
+    public Archive removeFile(String archiveName, String fileName) {
+        Archive archive = findByName(archiveName).orElseThrow(
+                () -> new ArchiveNotFoundException(archiveName)
+        );
+
+        List<String> fileNames = archive.getFileNames();
+
+        List<String> updatedFileNames = fileNames.stream()
+                .filter(el -> !el.equals(fileName))
+                .toList();
+
+        if (updatedFileNames.size() == fileNames.size()) {
+            throw new RuntimeException("archive %s does not have file %s".formatted(archiveName, fileName));
+        }
+
+        archive.setFileNames(
+                updatedFileNames
+        );
+
+        return new Archive(archive);
     }
 
     @Override

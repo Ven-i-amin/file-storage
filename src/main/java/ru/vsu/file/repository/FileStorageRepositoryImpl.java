@@ -85,6 +85,11 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
     }
 
     @Override
+    public boolean exists(String archiveName) {
+        return Files.exists(storagePath.resolve(archiveName));
+    }
+
+    @Override
     public InputStream findFile(String archiveName, String fileName) {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
 

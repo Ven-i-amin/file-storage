@@ -2,6 +2,7 @@ package ru.vsu.file.model.entity;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 public class Archive {
     private Long id;
@@ -65,5 +66,15 @@ public class Archive {
                 '}';
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        Archive archive = (Archive) o;
+        return Objects.equals(id, archive.id) && Objects.equals(archiveName, archive.archiveName) && Objects.equals(fileNames, archive.fileNames) && Objects.equals(createdAt, archive.createdAt);
+    }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, archiveName, fileNames, createdAt);
+    }
 }

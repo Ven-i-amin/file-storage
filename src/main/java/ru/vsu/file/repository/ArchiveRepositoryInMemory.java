@@ -2,6 +2,8 @@ package ru.vsu.file.repository;
 
 import ru.vsu.file.component.exception.ArchiveAlreadyExistsException;
 import ru.vsu.file.component.exception.ArchiveNotFoundException;
+import ru.vsu.file.component.exception.FileAlreadyExistsException;
+import ru.vsu.file.component.exception.FileNotFoundException;
 import ru.vsu.file.model.entity.Archive;
 
 import java.time.Instant;
@@ -119,7 +121,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
         List<String> fileNames = archive.getFileNames();
 
         if (fileNames.contains(fileName)) {
-            throw new RuntimeException("archive %s already has file %s".formatted(archiveName, fileName));
+            throw new FileAlreadyExistsException(archiveName, fileName);
         }
 
         List<String> updatedFileList = Stream.concat(
@@ -128,6 +130,30 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
         ).toList();
 
         archive.setFileNames(updatedFileList);
+
+        return new Archive(archive);
+    }
+
+    @Override
+    public Archive addFiles(String archiveName, String... fileNames) {
+        Archive archive = findByName(archiveName).orElseThrow(
+                () -> new ArchiveNotFoundException(archiveName)
+        );
+
+        List<String> currentFileNames = archive.getFileNames();
+
+        for (String fileName : fileNames) {
+            if (currentFileNames.contains(fileName)) {
+                throw new FileAlreadyExistsException(archiveName, fileName);
+            }
+        }
+
+        List<String> updatedFileNames = Stream.concat(
+                currentFileNames.stream(),
+                Stream.of(fileNames)
+        ).toList();
+
+        archive.setFileNames(updatedFileNames);
 
         return new Archive(archive);
     }
@@ -145,7 +171,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
                 .toList();
 
         if (updatedFileNames.size() == fileNames.size()) {
-            throw new RuntimeException("archive %s does not have file %s".formatted(archiveName, fileName));
+            throw new FileNotFoundException(archiveName, fileName);
         }
 
         archive.setFileNames(

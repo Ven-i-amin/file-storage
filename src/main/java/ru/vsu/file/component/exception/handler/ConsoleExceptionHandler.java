@@ -4,15 +4,11 @@ import ru.vsu.file.component.exception.*;
 
 public class ConsoleExceptionHandler implements ExceptionHandler<String> {
     public String handle(Exception exception) {
-        if (exception instanceof InternalServerException) {
+        if (isExecutionException(exception)) {
             return "Ошибка выполнения: " + exception.getMessage();
         }
 
-        if (exception instanceof ArchiveNotFoundException
-                || exception instanceof ArchiveAlreadyExistsException
-                || exception instanceof FileNotFoundException
-                || exception instanceof FileAlreadyExistsException
-                || exception instanceof IllegalArgumentException) {
+        if (isExpectedException(exception)) {
             return "Ошибка: " + exception.getMessage();
         }
 

@@ -14,6 +14,7 @@ public interface ArchiveRepository {
     Archive delete(String archiveName);
 
     Archive addFile(String archiveName, String fileName);
+    Archive addFiles(String archiveName, String... fileNames);
     Archive removeFile(String archiveName, String fileName);
 
     boolean existByName(String archiveName);

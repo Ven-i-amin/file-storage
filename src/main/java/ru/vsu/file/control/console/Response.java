@@ -1,4 +1,4 @@
-package ru.vsu.file.control;
+package ru.vsu.file.control.console;
 
 public record Response<T>(
         T body,

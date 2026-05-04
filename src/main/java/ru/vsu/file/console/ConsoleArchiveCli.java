@@ -1,9 +1,7 @@
 package ru.vsu.file.console;
 
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.stereotype.Component;
-import ru.vsu.file.control.Response;
 import ru.vsu.file.control.console.ConsoleArchiveController;
+import ru.vsu.file.control.console.Response;
 import ru.vsu.file.model.dto.ArchiveDto;
 
 import java.io.IOException;
@@ -18,8 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
-@Component
-public class ConsoleArchiveCli implements CommandLineRunner {
+public class ConsoleArchiveCli {
     private static final String PROMPT = "> ";
 
     private final ConsoleArchiveController controller;
@@ -28,7 +25,6 @@ public class ConsoleArchiveCli implements CommandLineRunner {
         this.controller = controller;
     }
 
-    @Override
     public void run(String... args) {
         printWelcome();
 
@@ -110,6 +106,10 @@ public class ConsoleArchiveCli implements CommandLineRunner {
                 requireLength(parts, 4, "Использование: file get <archiveName> <fileName>");
                 printFile(controller.getFile(parts[2], parts[3]));
             }
+            case "get-files" -> {
+                requireLength(parts, 3, "Использование: file get-files <archiveName>");
+                printFiles(controller.getFiles(parts[2]));
+            }
             case "add" -> {
                 requireLength(parts, 4, "Использование: file add <archiveName> <filePath>");
                 Path filePath = Path.of(parts[3]);
@@ -175,6 +175,27 @@ public class ConsoleArchiveCli implements CommandLineRunner {
         }
     }
 
+    private void printFiles(Response<List<InputStream>> response) {
+        if (response.error() != null) {
+            System.out.println(response.error());
+            return;
+        }
+
+        List<InputStream> inputStreams = response.body();
+
+        for (int index = 0; index < inputStreams.size(); index++) {
+            try (InputStream inputStream = inputStreams.get(index)) {
+                String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+                System.out.println(content);
+                if (index < inputStreams.size() - 1) {
+                    System.out.println();
+                }
+            } catch (IOException exception) {
+                throw new UncheckedIOException("Не удалось прочитать содержимое файла", exception);
+            }
+        }
+    }
+
     private void printArchiveDetails(ArchiveDto archive) {
         System.out.println("archiveName: " + archive.getArchiveName());
         System.out.println("createdAt: " + archive.getCreatedAt());
@@ -230,6 +251,7 @@ public class ConsoleArchiveCli implements CommandLineRunner {
         System.out.println("archive rename <archiveName> <newArchiveName>");
         System.out.println("archive delete <archiveName>");
         System.out.println("file get <archiveName> <fileName>");
+        System.out.println("file get-files <archiveName>");
         System.out.println("file add <archiveName> <filePath>");
         System.out.println("file add-many <archiveName> <filePath...>");
         System.out.println("file remove <archiveName> <fileName>");

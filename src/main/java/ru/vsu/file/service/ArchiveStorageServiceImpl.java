@@ -88,4 +88,9 @@ public class ArchiveStorageServiceImpl implements ArchiveStorageService {
     public InputStream getFile(String archiveName, String fileName) {
         return storageService.getFile(archiveName, fileName);
     }
+
+    @Override
+    public List<InputStream> getFiles(String archiveName) {
+        return storageService.getArchiveFiles(archiveName);
+    }
 }

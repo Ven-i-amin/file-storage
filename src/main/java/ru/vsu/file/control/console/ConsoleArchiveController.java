@@ -2,7 +2,6 @@ package ru.vsu.file.control.console;
 
 import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
 import ru.vsu.file.component.exception.handler.ExceptionHandler;
-import ru.vsu.file.control.Response;
 import ru.vsu.file.model.dto.ArchiveDto;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 import ru.vsu.file.service.ArchiveStorageService;
@@ -51,6 +50,10 @@ public class ConsoleArchiveController {
 
     public Response<InputStream> getFile(String archiveName, String fileName) {
         return handle(() -> archiveService.getFile(archiveName, fileName));
+    }
+
+    public Response<List<InputStream>> getFiles(String archiveName) {
+        return handle(() -> archiveService.getFiles(archiveName));
     }
 
     public Response<ArchiveDto> addFile(String archiveName, String fileName, InputStream file) {

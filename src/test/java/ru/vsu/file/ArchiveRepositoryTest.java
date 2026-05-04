@@ -17,6 +17,29 @@ public class ArchiveRepositoryTest {
     ArchiveRepository archiveRepository = new ArchiveRepositoryInMemory(memory);
 
     @Test
+    void getArchive() {
+        Archive archive = new Archive(
+                1L,
+                "archive2",
+                List.of("file1", "file2"),
+                Instant.ofEpochMilli(0)
+        );
+
+        memory.add(archive);
+
+        Archive actualArchive = archiveRepository.findById(1L).orElse(null);
+
+        Archive expectedArchive = new Archive(
+                1L,
+                "archive2",
+                List.of("file1", "file2"),
+                Instant.ofEpochMilli(0)
+        );
+
+        assertThat(actualArchive).isEqualTo(expectedArchive);
+    }
+
+    @Test
     void saveArchiveTest() {
         Archive archive = new Archive(
                 null,

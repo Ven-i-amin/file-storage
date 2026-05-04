@@ -40,10 +40,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     @Override
     public Optional<Archive> findByName(String archiveName) {
-        Archive foundedArchive = archiveList.stream()
-                .filter(archive -> archive.getArchiveName().equals(archiveName))
-                .findFirst()
-                .orElse(null);
+        Archive foundedArchive = getArchive(archiveName);
 
         if (foundedArchive == null) {
             return Optional.empty();
@@ -103,9 +100,11 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     @Override
     public Archive delete(String archiveName) {
-        Archive archive = findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = getArchive(archiveName);
+
+        if (archive == null) {
+            throw new ArchiveNotFoundException(archiveName);
+        }
 
         archiveList.remove(archive);
 
@@ -114,9 +113,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     @Override
     public Archive addFile(String archiveName, String fileName) {
-        Archive archive = findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = getArchive(archiveName);
 
         List<String> fileNames = archive.getFileNames();
 
@@ -136,9 +133,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     @Override
     public Archive addFiles(String archiveName, String... fileNames) {
-        Archive archive = findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = getArchive(archiveName);
 
         List<String> currentFileNames = archive.getFileNames();
 
@@ -160,9 +155,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     @Override
     public Archive removeFile(String archiveName, String fileName) {
-        Archive archive = findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = getArchive(archiveName);
 
         List<String> fileNames = archive.getFileNames();
 
@@ -189,5 +182,11 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
     private long nextId() {
         return id++;
+    }
+
+    private Archive getArchive(String archiveName) {
+        return archiveList.stream()
+                .filter(archive -> archive.getArchiveName().equals(archiveName))
+                .findFirst().orElse(null);
     }
 }

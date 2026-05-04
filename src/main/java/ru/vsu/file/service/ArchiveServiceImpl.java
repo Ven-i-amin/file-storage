@@ -38,62 +38,23 @@ public class ArchiveServiceImpl implements ArchiveService {
 
     @Override
     public ArchiveDto addFile(String archiveName, String fileName) {
-        Archive oldArchive = archiveRepository.findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = archiveRepository.addFile(archiveName, fileName);
 
-        List<String> newFileNames = new ArrayList<>();
-
-        newFileNames.add(fileName);
-        newFileNames.addAll(oldArchive.getFileNames());
-
-        Archive newArchive = new Archive(
-                oldArchive.getId(),
-                oldArchive.getArchiveName(),
-                newFileNames,
-                oldArchive.getCreatedAt()
-        );
-
-        return ArchiveMapper.toDto(archiveRepository.save(newArchive));
+        return ArchiveMapper.toDto(archive);
     }
 
     @Override
     public ArchiveDto addFiles(String archiveName, List<String> fileNames) {
-        Archive oldArchive = archiveRepository.findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = archiveRepository.addFiles(archiveName, fileNames.toArray(String[]::new));
 
-        List<String> newFileNames = new ArrayList<>();
-
-        newFileNames.addAll(fileNames);
-        newFileNames.addAll(oldArchive.getFileNames());
-
-        Archive newArchive = new Archive(
-                oldArchive.getId(),
-                oldArchive.getArchiveName(),
-                newFileNames,
-                oldArchive.getCreatedAt()
-        );
-
-        return ArchiveMapper.toDto(archiveRepository.save(newArchive));
+        return ArchiveMapper.toDto(archive);
     }
 
     @Override
     public ArchiveDto removeFile(String archiveName, String fileName) {
-        Archive oldArchive = archiveRepository.findByName(archiveName).orElseThrow(
-                () -> new ArchiveNotFoundException(archiveName)
-        );
+        Archive archive = archiveRepository.removeFile(archiveName, fileName);
 
-        oldArchive.getFileNames().remove(fileName);
-
-        Archive newArchive = new Archive(
-                oldArchive.getId(),
-                oldArchive.getArchiveName(),
-                oldArchive.getFileNames(),
-                oldArchive.getCreatedAt()
-        );
-
-        return ArchiveMapper.toDto(archiveRepository.save(newArchive));
+        return ArchiveMapper.toDto(archive);
     }
 
     @Override

@@ -20,7 +20,10 @@ public interface ArchiveStorageService {
 
     InputStream getFile(String archiveName, String fileName);
 
+    List<InputStream> getFiles(String archiveName);
+
     ArchiveDto addFile(String archiveName, String fileName, InputStream file);
+
     ArchiveDto addFiles(String archiveName, Map<String, InputStream> files);
 
     ArchiveDto removeFile(String archiveName, String fileName);

@@ -84,11 +84,6 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
     }
 
     @Override
-    public boolean exists(String archiveName) {
-        return Files.exists(storagePath.resolve(archiveName));
-    }
-
-    @Override
     public FileDto findFile(String archiveName, String fileName) {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
 
@@ -134,24 +129,6 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         } catch (IOException e) {
             throw new InternalServerException(
                     "failed to save file %s to archive %s".formatted(file.fileName(), archiveName),
-                    e
-            );
-        }
-    }
-
-    @Override
-    public void updateFile(String archiveName, FileDto file) {
-        Path filePath = storagePath.resolve(archiveName).resolve(file.fileName());
-
-        if (!Files.exists(filePath)) {
-            throw new FileNotFoundException(archiveName, file.fileName());
-        }
-
-        try {
-            Files.copy(file.inputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new InternalServerException(
-                    "failed to update file %s in archive %s".formatted(file.fileName(), archiveName),
                     e
             );
         }

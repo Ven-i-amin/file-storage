@@ -11,15 +11,11 @@ public interface FileStorageRepository {
 
     void removeArchive(String archiveName);
 
-    boolean exists(String archiveName);
-
     FileDto findFile(String archiveName, String fileName);
 
     List<FileDto> findArchiveFiles(String archiveName);
 
     void saveFile(String archiveName, FileDto file);
-
-    void updateFile(String archiveName, FileDto file);
 
     void saveArchiveFiles(String archiveName, List<FileDto> files);
 

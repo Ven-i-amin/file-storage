@@ -18,7 +18,7 @@ public interface ArchiveRepository {
 
     Archive addFile(String archiveName, String fileName);
 
-    Archive addFiles(String archiveName, String... fileNames);
+    Archive addFiles(String archiveName, List<String> fileNames);
 
     Archive removeFile(String archiveName, String fileName);
 

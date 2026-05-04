@@ -1,6 +1,7 @@
 package ru.vsu.file.component;
 
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.model.entity.Archive;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 
@@ -32,7 +33,9 @@ public class ArchiveMapper {
         return new Archive(
                 null,
                 archiveDto.archiveName(),
-                archiveDto.fileNames().keySet().stream().toList(),
+                archiveDto.files().stream()
+                        .map(FileDto::fileName)
+                        .toList(),
                 null
         );
     }

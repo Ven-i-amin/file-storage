@@ -3,6 +3,7 @@ package ru.vsu.file;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.repository.FileStorageRepository;
 import ru.vsu.file.repository.FileStorageRepositoryImpl;
 
@@ -42,9 +43,11 @@ class FileStorageRepositoryTests {
 
 		archiveRepository.saveFile(
 				"archive",
-				"file.txt",
-				new ByteArrayInputStream(
-				"Hello world".getBytes(StandardCharsets.UTF_8)
+				new FileDto(
+						"file.txt",
+						new ByteArrayInputStream(
+								"Hello world".getBytes(StandardCharsets.UTF_8)
+						)
 				)
 		);
 

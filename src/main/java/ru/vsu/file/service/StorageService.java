@@ -1,8 +1,8 @@
 package ru.vsu.file.service;
 
-import java.io.InputStream;
+import ru.vsu.file.model.dto.FileDto;
+
 import java.util.List;
-import java.util.Map;
 
 public interface StorageService {
     void createArchive(String archiveName);
@@ -11,13 +11,13 @@ public interface StorageService {
 
     void removeArchive(String archiveName);
 
-    InputStream getFile(String archiveName, String fileName);
+    FileDto getFile(String archiveName, String fileName);
 
-    List<InputStream> getArchiveFiles(String archiveName);
+    List<FileDto> getArchiveFiles(String archiveName);
 
-    void addFile(String archiveName, String fileName, InputStream file);
+    void addFile(String archiveName, FileDto file);
 
-    void addFiles(String archiveName, Map<String, InputStream> files);
+    void addFiles(String archiveName, List<FileDto> files);
 
     void removeFile(String archiveName, String fileName);
 }

@@ -1,6 +1,7 @@
 package ru.vsu.file.service;
 
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 
 import java.util.List;
@@ -16,9 +17,9 @@ public interface ArchiveService {
 
     ArchiveDto removeArchive(String archiveName);
 
-    ArchiveDto addFile(String archiveName, String fileName);
+    ArchiveDto addFile(String archiveName, FileDto file);
 
-    ArchiveDto addFiles(String archiveName, List<String> fileNames);
+    ArchiveDto addFiles(String archiveName, List<FileDto> files);
 
     ArchiveDto removeFile(String archiveName, String fileName);
 }

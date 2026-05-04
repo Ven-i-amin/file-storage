@@ -3,6 +3,7 @@ package ru.vsu.file.console;
 import ru.vsu.file.control.console.ConsoleArchiveController;
 import ru.vsu.file.control.console.Response;
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,10 +11,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Scanner;
 
 public class ConsoleArchiveCli {
@@ -43,7 +43,7 @@ public class ConsoleArchiveCli {
                 }
 
                 if (isExit(line)) {
-                    System.out.println("Завершение работы.");
+                    System.out.println("Ð—Ð°Ð²ÐµÑ€ÑˆÐµÐ½Ð¸Ðµ Ñ€Ð°Ð±Ð¾Ñ‚Ñ‹.");
                     break;
                 }
 
@@ -62,24 +62,24 @@ public class ConsoleArchiveCli {
                 case "archives" -> printArchives(controller.getAllArchives());
                 case "archive" -> executeArchiveCommand(parts);
                 case "file" -> executeFileCommand(parts);
-                default -> System.out.println("Неизвестная команда. Введите help.");
+                default -> System.out.println("ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ð°Ñ ÐºÐ¾Ð¼Ð°Ð½Ð´Ð°. Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ help.");
             }
         } catch (IllegalArgumentException | UncheckedIOException exception) {
-            System.out.println("Ошибка: " + exception.getMessage());
+            System.out.println("ÐžÑˆÐ¸Ð±ÐºÐ°: " + exception.getMessage());
         }
     }
 
     private void executeArchiveCommand(String[] parts) {
-        requireLength(parts, 2, "Недостаточно аргументов для archive");
+        requireLength(parts, 2, "ÐÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð¾Ñ‡Ð½Ð¾ Ð°Ñ€Ð³ÑƒÐ¼ÐµÐ½Ñ‚Ð¾Ð² Ð´Ð»Ñ archive");
 
         switch (parts[1]) {
             case "get" -> {
-                requireLength(parts, 3, "Использование: archive get <archiveName>");
+                requireLength(parts, 3, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: archive get <archiveName>");
                 printArchive(controller.getArchive(parts[2]));
             }
             case "create" -> {
-                requireLength(parts, 3, "Использование: archive create <archiveName> [filePath...]");
-                Map<String, InputStream> files = openFiles(Arrays.copyOfRange(parts, 3, parts.length));
+                requireLength(parts, 3, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: archive create <archiveName> [filePath...]");
+                List<FileDto> files = openFiles(Arrays.copyOfRange(parts, 3, parts.length));
                 try {
                     printArchive(controller.createArchive(parts[2], files));
                 } finally {
@@ -87,41 +87,41 @@ public class ConsoleArchiveCli {
                 }
             }
             case "rename" -> {
-                requireLength(parts, 4, "Использование: archive rename <archiveName> <newArchiveName>");
+                requireLength(parts, 4, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: archive rename <archiveName> <newArchiveName>");
                 printArchive(controller.updateArchive(parts[2], parts[3]));
             }
             case "delete" -> {
-                requireLength(parts, 3, "Использование: archive delete <archiveName>");
+                requireLength(parts, 3, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: archive delete <archiveName>");
                 printArchive(controller.removeArchive(parts[2]));
             }
-            default -> System.out.println("Неизвестная подкоманда archive. Введите help.");
+            default -> System.out.println("ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ð°Ñ Ð¿Ð¾Ð´ÐºÐ¾Ð¼Ð°Ð½Ð´Ð° archive. Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ help.");
         }
     }
 
     private void executeFileCommand(String[] parts) {
-        requireLength(parts, 2, "Недостаточно аргументов для file");
+        requireLength(parts, 2, "ÐÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð¾Ñ‡Ð½Ð¾ Ð°Ñ€Ð³ÑƒÐ¼ÐµÐ½Ñ‚Ð¾Ð² Ð´Ð»Ñ file");
 
         switch (parts[1]) {
             case "get" -> {
-                requireLength(parts, 4, "Использование: file get <archiveName> <fileName>");
+                requireLength(parts, 4, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: file get <archiveName> <fileName>");
                 printFile(controller.getFile(parts[2], parts[3]));
             }
             case "get-files" -> {
-                requireLength(parts, 3, "Использование: file get-files <archiveName>");
+                requireLength(parts, 3, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: file get-files <archiveName>");
                 printFiles(controller.getFiles(parts[2]));
             }
             case "add" -> {
-                requireLength(parts, 4, "Использование: file add <archiveName> <filePath>");
+                requireLength(parts, 4, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: file add <archiveName> <filePath>");
                 Path filePath = Path.of(parts[3]);
                 try (InputStream inputStream = Files.newInputStream(filePath)) {
-                    printArchive(controller.addFile(parts[2], filePath.getFileName().toString(), inputStream));
+                    printArchive(controller.addFile(parts[2], new FileDto(filePath.getFileName().toString(), inputStream)));
                 } catch (IOException exception) {
-                    throw new UncheckedIOException("Не удалось открыть файл %s".formatted(filePath), exception);
+                    throw new UncheckedIOException("ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚ÑŒ Ñ„Ð°Ð¹Ð» %s".formatted(filePath), exception);
                 }
             }
             case "add-many" -> {
-                requireLength(parts, 4, "Использование: file add-many <archiveName> <filePath...>");
-                Map<String, InputStream> files = openFiles(Arrays.copyOfRange(parts, 3, parts.length));
+                requireLength(parts, 4, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: file add-many <archiveName> <filePath...>");
+                List<FileDto> files = openFiles(Arrays.copyOfRange(parts, 3, parts.length));
                 try {
                     printArchive(controller.addFiles(parts[2], files));
                 } finally {
@@ -129,10 +129,10 @@ public class ConsoleArchiveCli {
                 }
             }
             case "remove" -> {
-                requireLength(parts, 4, "Использование: file remove <archiveName> <fileName>");
+                requireLength(parts, 4, "Ð˜ÑÐ¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ð½Ð¸Ðµ: file remove <archiveName> <fileName>");
                 printArchive(controller.removeFile(parts[2], parts[3]));
             }
-            default -> System.out.println("Неизвестная подкоманда file. Введите help.");
+            default -> System.out.println("ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ð°Ñ Ð¿Ð¾Ð´ÐºÐ¾Ð¼Ð°Ð½Ð´Ð° file. Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ help.");
         }
     }
 
@@ -145,7 +145,7 @@ public class ConsoleArchiveCli {
         List<ArchiveDto> archives = response.body();
 
         if (archives.isEmpty()) {
-            System.out.println("Архивы отсутствуют.");
+            System.out.println("ÐÑ€Ñ…Ð¸Ð²Ñ‹ Ð¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ð²ÑƒÑŽÑ‚.");
             return;
         }
 
@@ -161,37 +161,37 @@ public class ConsoleArchiveCli {
         printArchiveDetails(response.body());
     }
 
-    private void printFile(Response<InputStream> response) {
+    private void printFile(Response<FileDto> response) {
         if (response.error() != null) {
             System.out.println(response.error());
             return;
         }
 
-        try (InputStream inputStream = response.body()) {
+        try (InputStream inputStream = response.body().inputStream()) {
             String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
             System.out.println(content);
         } catch (IOException exception) {
-            throw new UncheckedIOException("Не удалось прочитать содержимое файла", exception);
+            throw new UncheckedIOException("ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¿Ñ€Ð¾Ñ‡Ð¸Ñ‚Ð°Ñ‚ÑŒ ÑÐ¾Ð´ÐµÑ€Ð¶Ð¸Ð¼Ð¾Ðµ Ñ„Ð°Ð¹Ð»Ð°", exception);
         }
     }
 
-    private void printFiles(Response<List<InputStream>> response) {
+    private void printFiles(Response<List<FileDto>> response) {
         if (response.error() != null) {
             System.out.println(response.error());
             return;
         }
 
-        List<InputStream> inputStreams = response.body();
+        List<FileDto> files = response.body();
 
-        for (int index = 0; index < inputStreams.size(); index++) {
-            try (InputStream inputStream = inputStreams.get(index)) {
+        for (int index = 0; index < files.size(); index++) {
+            try (InputStream inputStream = files.get(index).inputStream()) {
                 String content = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
                 System.out.println(content);
-                if (index < inputStreams.size() - 1) {
+                if (index < files.size() - 1) {
                     System.out.println();
                 }
             } catch (IOException exception) {
-                throw new UncheckedIOException("Не удалось прочитать содержимое файла", exception);
+                throw new UncheckedIOException("ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¿Ñ€Ð¾Ñ‡Ð¸Ñ‚Ð°Ñ‚ÑŒ ÑÐ¾Ð´ÐµÑ€Ð¶Ð¸Ð¼Ð¾Ðµ Ñ„Ð°Ð¹Ð»Ð°", exception);
             }
         }
     }
@@ -202,26 +202,26 @@ public class ConsoleArchiveCli {
         System.out.println("files: " + archive.getFileNames());
     }
 
-    private Map<String, InputStream> openFiles(String[] filePaths) {
-        Map<String, InputStream> files = new LinkedHashMap<>();
+    private List<FileDto> openFiles(String[] filePaths) {
+        List<FileDto> files = new ArrayList<>();
 
         for (String filePathValue : filePaths) {
             Path filePath = Path.of(filePathValue);
             try {
-                files.put(filePath.getFileName().toString(), Files.newInputStream(filePath));
+                files.add(new FileDto(filePath.getFileName().toString(), Files.newInputStream(filePath)));
             } catch (IOException exception) {
                 closeFiles(files);
-                throw new UncheckedIOException("Не удалось открыть файл %s".formatted(filePath), exception);
+                throw new UncheckedIOException("ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚ÑŒ Ñ„Ð°Ð¹Ð» %s".formatted(filePath), exception);
             }
         }
 
         return files;
     }
 
-    private void closeFiles(Map<String, InputStream> files) {
-        for (InputStream inputStream : files.values()) {
+    private void closeFiles(List<FileDto> files) {
+        for (FileDto file : files) {
             try {
-                inputStream.close();
+                file.inputStream().close();
             } catch (IOException ignored) {
             }
         }
@@ -238,12 +238,12 @@ public class ConsoleArchiveCli {
     }
 
     private void printWelcome() {
-        System.out.println("Консольное хранилище архивов запущено.");
+        System.out.println("ÐšÐ¾Ð½ÑÐ¾Ð»ÑŒÐ½Ð¾Ðµ Ñ…Ñ€Ð°Ð½Ð¸Ð»Ð¸Ñ‰Ðµ Ð°Ñ€Ñ…Ð¸Ð²Ð¾Ð² Ð·Ð°Ð¿ÑƒÑ‰ÐµÐ½Ð¾.");
         printHelp();
     }
 
     private void printHelp() {
-        System.out.println("Команды:");
+        System.out.println("ÐšÐ¾Ð¼Ð°Ð½Ð´Ñ‹:");
         System.out.println("help");
         System.out.println("archives");
         System.out.println("archive get <archiveName>");

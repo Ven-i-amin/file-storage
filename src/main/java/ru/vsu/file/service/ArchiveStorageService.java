@@ -1,11 +1,10 @@
 package ru.vsu.file.service;
 
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 
-import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 public interface ArchiveStorageService {
     ArchiveDto getArchive(String archiveName);
@@ -18,13 +17,13 @@ public interface ArchiveStorageService {
 
     ArchiveDto removeArchive(String archiveName);
 
-    InputStream getFile(String archiveName, String fileName);
+    FileDto getFile(String archiveName, String fileName);
 
-    List<InputStream> getFiles(String archiveName);
+    List<FileDto> getFiles(String archiveName);
 
-    ArchiveDto addFile(String archiveName, String fileName, InputStream file);
+    ArchiveDto addFile(String archiveName, FileDto file);
 
-    ArchiveDto addFiles(String archiveName, Map<String, InputStream> files);
+    ArchiveDto addFiles(String archiveName, List<FileDto> files);
 
     ArchiveDto removeFile(String archiveName, String fileName);
 }

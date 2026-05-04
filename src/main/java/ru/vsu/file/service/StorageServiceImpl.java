@@ -1,10 +1,9 @@
 package ru.vsu.file.service;
 
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.repository.FileStorageRepository;
 
-import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 public class StorageServiceImpl implements StorageService {
     private final FileStorageRepository storageRepository;
@@ -29,22 +28,22 @@ public class StorageServiceImpl implements StorageService {
     }
 
     @Override
-    public InputStream getFile(String archiveName, String fileName) {
+    public FileDto getFile(String archiveName, String fileName) {
         return storageRepository.findFile(archiveName, fileName);
     }
 
     @Override
-    public List<InputStream> getArchiveFiles(String archiveName) {
+    public List<FileDto> getArchiveFiles(String archiveName) {
         return storageRepository.findArchiveFiles(archiveName);
     }
 
     @Override
-    public void addFile(String archiveName, String fileName, InputStream file) {
-        storageRepository.saveFile(archiveName, fileName, file);
+    public void addFile(String archiveName, FileDto file) {
+        storageRepository.saveFile(archiveName, file);
     }
 
     @Override
-    public void addFiles(String archiveName, Map<String, InputStream> files) {
+    public void addFiles(String archiveName, List<FileDto> files) {
         storageRepository.saveArchiveFiles(archiveName, files);
     }
 

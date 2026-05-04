@@ -1,8 +1,8 @@
 package ru.vsu.file.repository;
 
-import java.io.InputStream;
+import ru.vsu.file.model.dto.FileDto;
+
 import java.util.List;
-import java.util.Map;
 
 public interface FileStorageRepository {
     void saveArchive(String archiveName);
@@ -13,15 +13,15 @@ public interface FileStorageRepository {
 
     boolean exists(String archiveName);
 
-    InputStream findFile(String archiveName, String fileName);
+    FileDto findFile(String archiveName, String fileName);
 
-    List<InputStream> findArchiveFiles(String archiveName);
+    List<FileDto> findArchiveFiles(String archiveName);
 
-    void saveFile(String archiveName, String fileName, InputStream fileStream);
+    void saveFile(String archiveName, FileDto file);
 
-    void updateFile(String archiveName, String fileName, InputStream fileStream);
+    void updateFile(String archiveName, FileDto file);
 
-    void saveArchiveFiles(String archiveName, Map<String, InputStream> files);
+    void saveArchiveFiles(String archiveName, List<FileDto> files);
 
     void removeFile(String archiveName, String fileName);
 }

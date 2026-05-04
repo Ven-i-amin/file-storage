@@ -5,14 +5,13 @@ import ru.vsu.file.component.exception.ArchiveNotFoundException;
 import ru.vsu.file.component.exception.FileAlreadyExistsException;
 import ru.vsu.file.component.exception.FileNotFoundException;
 import ru.vsu.file.component.exception.InternalServerException;
+import ru.vsu.file.model.dto.FileDto;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 public class FileStorageRepositoryImpl implements FileStorageRepository {
@@ -90,29 +89,25 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
     }
 
     @Override
-    public InputStream findFile(String archiveName, String fileName) {
+    public FileDto findFile(String archiveName, String fileName) {
         Path filePath = storagePath.resolve(archiveName).resolve(fileName);
 
         if (!Files.exists(filePath)) {
             throw new FileNotFoundException(archiveName, fileName);
         }
 
-        InputStream file;
-
         try {
-            file = Files.newInputStream(filePath);
+            return new FileDto(fileName, Files.newInputStream(filePath));
         } catch (IOException e) {
             throw new InternalServerException(
                     "failed to read file %s from archive %s".formatted(fileName, archiveName),
                     e
             );
         }
-
-        return file;
     }
 
     @Override
-    public List<InputStream> findArchiveFiles(String archiveName) {
+    public List<FileDto> findArchiveFiles(String archiveName) {
         Path directoryPath = storagePath.resolve(archiveName);
 
         if (!Files.exists(directoryPath)) {
@@ -127,57 +122,57 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
     }
 
     @Override
-    public void saveFile(String archiveName, String fileName, InputStream fileStream) {
-        Path filePath = storagePath.resolve(archiveName).resolve(fileName);
+    public void saveFile(String archiveName, FileDto file) {
+        Path filePath = storagePath.resolve(archiveName).resolve(file.fileName());
 
         if (Files.exists(filePath)) {
-            throw new FileAlreadyExistsException(archiveName, fileName);
+            throw new FileAlreadyExistsException(archiveName, file.fileName());
         }
 
         try {
-            Files.copy(fileStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(file.inputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new InternalServerException(
-                    "failed to save file %s to archive %s".formatted(fileName, archiveName),
+                    "failed to save file %s to archive %s".formatted(file.fileName(), archiveName),
                     e
             );
         }
     }
 
     @Override
-    public void updateFile(String archiveName, String fileName, InputStream fileStream) {
-        Path filePath = storagePath.resolve(archiveName).resolve(fileName);
+    public void updateFile(String archiveName, FileDto file) {
+        Path filePath = storagePath.resolve(archiveName).resolve(file.fileName());
 
         if (!Files.exists(filePath)) {
-            throw new FileNotFoundException(archiveName, fileName);
+            throw new FileNotFoundException(archiveName, file.fileName());
         }
 
         try {
-            Files.copy(fileStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(file.inputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new InternalServerException(
-                    "failed to update file %s in archive %s".formatted(fileName, archiveName),
+                    "failed to update file %s in archive %s".formatted(file.fileName(), archiveName),
                     e
             );
         }
     }
 
     @Override
-    public void saveArchiveFiles(String archiveName, Map<String, InputStream> files) {
+    public void saveArchiveFiles(String archiveName, List<FileDto> files) {
         Path directoryPath = storagePath.resolve(archiveName);
 
-        files.forEach((fileName, fileInput) -> {
-            Path filePath = directoryPath.resolve(fileName);
+        files.forEach(file -> {
+            Path filePath = directoryPath.resolve(file.fileName());
 
             if (Files.exists(filePath)) {
-                throw new FileAlreadyExistsException(archiveName, fileName);
+                throw new FileAlreadyExistsException(archiveName, file.fileName());
             }
 
             try {
-                Files.copy(fileInput, filePath, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(file.inputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 throw new InternalServerException(
-                        "failed to save file %s to archive %s".formatted(fileName, archiveName),
+                        "failed to save file %s to archive %s".formatted(file.fileName(), archiveName),
                         e
                 );
             }
@@ -200,9 +195,9 @@ public class FileStorageRepositoryImpl implements FileStorageRepository {
         }
     }
 
-    private InputStream findFileInDirectory(Path filePath) {
+    private FileDto findFileInDirectory(Path filePath) {
         try {
-            return Files.newInputStream(filePath);
+            return new FileDto(filePath.getFileName().toString(), Files.newInputStream(filePath));
         } catch (IOException e) {
             throw new InternalServerException("failed to read file %s".formatted(filePath.getFileName()), e);
         }

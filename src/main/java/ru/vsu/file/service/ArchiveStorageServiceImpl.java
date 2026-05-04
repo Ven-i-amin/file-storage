@@ -1,11 +1,10 @@
 package ru.vsu.file.service;
 
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 
-import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 public class ArchiveStorageServiceImpl implements ArchiveStorageService {
     private final ArchiveService archiveService;
@@ -30,17 +29,17 @@ public class ArchiveStorageServiceImpl implements ArchiveStorageService {
     }
 
     @Override
-    public ArchiveDto addFile(String archiveName, String fileName, InputStream file) {
-        ArchiveDto archive = archiveService.addFile(archiveName, fileName);
+    public ArchiveDto addFile(String archiveName, FileDto file) {
+        ArchiveDto archive = archiveService.addFile(archiveName, file);
 
-        storageService.addFile(archiveName, fileName, file);
+        storageService.addFile(archiveName, file);
 
         return archive;
     }
 
     @Override
-    public ArchiveDto addFiles(String archiveName, Map<String, InputStream> files) {
-        ArchiveDto archive = archiveService.addFiles(archiveName, files.keySet().stream().toList());
+    public ArchiveDto addFiles(String archiveName, List<FileDto> files) {
+        ArchiveDto archive = archiveService.addFiles(archiveName, files);
 
         storageService.addFiles(archiveName, files);
 
@@ -61,7 +60,7 @@ public class ArchiveStorageServiceImpl implements ArchiveStorageService {
         ArchiveDto createdArchive = archiveService.createArchive(archive);
 
         storageService.createArchive(archive.archiveName());
-        storageService.addFiles(archive.archiveName(), archive.fileNames());
+        storageService.addFiles(archive.archiveName(), archive.files());
 
         return createdArchive;
     }
@@ -85,12 +84,12 @@ public class ArchiveStorageServiceImpl implements ArchiveStorageService {
     }
 
     @Override
-    public InputStream getFile(String archiveName, String fileName) {
+    public FileDto getFile(String archiveName, String fileName) {
         return storageService.getFile(archiveName, fileName);
     }
 
     @Override
-    public List<InputStream> getFiles(String archiveName) {
+    public List<FileDto> getFiles(String archiveName) {
         return storageService.getArchiveFiles(archiveName);
     }
 }

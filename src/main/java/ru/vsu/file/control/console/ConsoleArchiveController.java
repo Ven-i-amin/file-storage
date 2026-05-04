@@ -3,12 +3,11 @@ package ru.vsu.file.control.console;
 import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
 import ru.vsu.file.component.exception.handler.ExceptionHandler;
 import ru.vsu.file.model.dto.ArchiveDto;
+import ru.vsu.file.model.dto.FileDto;
 import ru.vsu.file.model.request.ArchiveCreateRequest;
 import ru.vsu.file.service.ArchiveStorageService;
 
-import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 
 public class ConsoleArchiveController {
@@ -31,7 +30,7 @@ public class ConsoleArchiveController {
         return handle(archiveService::getAllArchives);
     }
 
-    public Response<ArchiveDto> createArchive(String archiveName, Map<String, InputStream> files) {
+    public Response<ArchiveDto> createArchive(String archiveName, List<FileDto> files) {
         return handle(() -> archiveService.createArchive(
                 new ArchiveCreateRequest(
                         archiveName,
@@ -48,19 +47,19 @@ public class ConsoleArchiveController {
         return handle(() -> archiveService.removeArchive(archiveName));
     }
 
-    public Response<InputStream> getFile(String archiveName, String fileName) {
+    public Response<FileDto> getFile(String archiveName, String fileName) {
         return handle(() -> archiveService.getFile(archiveName, fileName));
     }
 
-    public Response<List<InputStream>> getFiles(String archiveName) {
+    public Response<List<FileDto>> getFiles(String archiveName) {
         return handle(() -> archiveService.getFiles(archiveName));
     }
 
-    public Response<ArchiveDto> addFile(String archiveName, String fileName, InputStream file) {
-        return handle(() -> archiveService.addFile(archiveName, fileName, file));
+    public Response<ArchiveDto> addFile(String archiveName, FileDto file) {
+        return handle(() -> archiveService.addFile(archiveName, file));
     }
 
-    public Response<ArchiveDto> addFiles(String archiveName, Map<String, InputStream> files) {
+    public Response<ArchiveDto> addFiles(String archiveName, List<FileDto> files) {
         return handle(() -> archiveService.addFiles(archiveName, files));
     }
 

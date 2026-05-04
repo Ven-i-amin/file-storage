@@ -70,6 +70,8 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
             throw new ArchiveAlreadyExistsException(archive.getArchiveName());
         }
 
+        ensureUniqueFileNames(archive.getArchiveName(), archive.getFileNames());
+
         Archive newArchive = new Archive(
                 nextId(),
                 archive.getArchiveName(),
@@ -132,12 +134,15 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
     }
 
     @Override
-    public Archive addFiles(String archiveName, String... fileNames) {
+    public Archive addFiles(String archiveName, List<String> fileNames) {
         Archive archive = getArchive(archiveName);
 
         List<String> currentFileNames = archive.getFileNames();
+        List<String> newFileNames = List.copyOf(fileNames);
 
-        for (String fileName : fileNames) {
+        ensureUniqueFileNames(archiveName, newFileNames);
+
+        for (String fileName : newFileNames) {
             if (currentFileNames.contains(fileName)) {
                 throw new FileAlreadyExistsException(archiveName, fileName);
             }
@@ -145,7 +150,7 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
 
         List<String> updatedFileNames = Stream.concat(
                 currentFileNames.stream(),
-                Stream.of(fileNames)
+                newFileNames.stream()
         ).toList();
 
         archive.setFileNames(updatedFileNames);
@@ -188,5 +193,14 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
         return archiveList.stream()
                 .filter(archive -> archive.getArchiveName().equals(archiveName))
                 .findFirst().orElse(null);
+    }
+
+    private void ensureUniqueFileNames(String archiveName, List<String> fileNames) {
+        for (int index = 0; index < fileNames.size(); index++) {
+            String fileName = fileNames.get(index);
+            if (fileNames.subList(index + 1, fileNames.size()).contains(fileName)) {
+                throw new FileAlreadyExistsException(archiveName, fileName);
+            }
+        }
     }
 }

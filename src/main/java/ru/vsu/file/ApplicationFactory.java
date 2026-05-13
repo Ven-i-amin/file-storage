@@ -2,6 +2,7 @@ package ru.vsu.file;
 
 import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
 import ru.vsu.file.config.ApplicationType;
+import ru.vsu.file.config.DatabaseConfig;
 import ru.vsu.file.config.RepositoryType;
 import ru.vsu.file.console.CommandInvoker;
 import ru.vsu.file.console.ConsoleArchiveCli;
@@ -19,7 +20,9 @@ import ru.vsu.file.service.ArchiveStorageServiceImpl;
 import ru.vsu.file.service.StorageService;
 import ru.vsu.file.service.StorageServiceImpl;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.List;
 
 public class ApplicationFactory {
@@ -67,18 +70,18 @@ public class ApplicationFactory {
         return switch (repositoryType) {
             case IN_MEMORY -> new ArchiveRepositoryInMemory();
             case POSTGRE -> {
-                String url = "jdbc:postgresql://localhost:5432/filedb";
+                DatabaseConfig databaseConfig = DatabaseConfig.load();
 
-                String user = "postgres";
-                String password = "1234";
-
-                try (Connection connection = DriverManager.getConnection(url, user, password)) {
+                try {
+                    Connection connection = DriverManager.getConnection(
+                            databaseConfig.getUrl(),
+                            databaseConfig.getUser(),
+                            databaseConfig.getPassword()
+                    );
                     yield new ArchiveRepositoryPostgresql(connection);
                 } catch (SQLException e) {
-                    e.printStackTrace();
+                    throw new IllegalStateException("Cannot connect to database", e);
                 }
-
-                yield null;
             }
         };
     }

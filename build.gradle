@@ -17,10 +17,16 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.postgresql:postgresql:42.7.4'
+
 	testImplementation platform('org.junit:junit-bom:5.12.2')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testImplementation 'org.assertj:assertj-core:3.27.3'
+	testImplementation 'org.testcontainers:junit-jupiter:1.21.4'
+	testImplementation 'org.testcontainers:postgresql:1.21.4'
+
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
 }
 
 application {
@@ -29,4 +35,11 @@ application {
 
 tasks.named('test') {
 	useJUnitPlatform()
+
+	if (!System.getenv('DOCKER_HOST')) {
+		def dockerSocket = file("${System.properties['user.home']}/.docker/run/docker.sock")
+		if (dockerSocket.exists()) {
+			environment 'DOCKER_HOST', "unix://${dockerSocket.absolutePath}"
+		}
+	}
 }

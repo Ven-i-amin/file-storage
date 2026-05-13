@@ -45,7 +45,7 @@ public class ArchiveRepositoryPostgresql implements ArchiveRepository {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT id, archive_name, file_names, created_at
                 FROM archives
-                WHERE name = ?
+                WHERE archive_name = ?
                 """)) {
             statement.setString(1, archiveName);
 
@@ -83,9 +83,17 @@ public class ArchiveRepositoryPostgresql implements ArchiveRepository {
 
     @Override
     public Archive save(Archive archive) {
+        if (archive.getId() == null) {
+            return create(archive);
+        }
+
+        return update(archive);
+    }
+
+    private Archive create(Archive archive) {
         try (PreparedStatement statement = connection.prepareStatement("""
-                INSERT INTO archives (id, archive_name, file_names, created_at)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO archives (archive_name, file_names)
+                VALUES (?, ?)
                 RETURNING id, archive_name, file_names, created_at
                 """)) {
             Array filesNamesSql = connection.createArrayOf(
@@ -93,16 +101,48 @@ public class ArchiveRepositoryPostgresql implements ArchiveRepository {
                     archive.getFileNames().toArray(String[]::new)
             );
 
-            statement.setLong(1, archive.getId());
-            statement.setString(2, archive.getArchiveName());
-            statement.setArray(3, filesNamesSql);
-            statement.setObject(4, archive.getCreatedAt());
+            statement.setString(1, archive.getArchiveName());
+            statement.setArray(2, filesNamesSql);
 
             ResultSet result = statement.executeQuery();
 
+            result.next();
+
             return ArchiveMapper.toEntity(result);
         } catch (SQLException e) {
-            if (e.getSQLState().equals(NOT_UNIQUE_EXCEPTION_CODE)) {
+            if (NOT_UNIQUE_EXCEPTION_CODE.equals(e.getSQLState())) {
+                throw new ArchiveAlreadyExistsException(archive.getArchiveName());
+            }
+
+            throw new InternalServerException(e.getMessage(), e);
+        }
+    }
+
+    private Archive update(Archive archive) {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                UPDATE archives
+                SET archive_name = ?, file_names = ?
+                WHERE id = ?
+                RETURNING id, archive_name, file_names, created_at
+                """)) {
+            Array filesNamesSql = connection.createArrayOf(
+                    "text",
+                    archive.getFileNames().toArray(String[]::new)
+            );
+
+            statement.setString(1, archive.getArchiveName());
+            statement.setArray(2, filesNamesSql);
+            statement.setLong(3, archive.getId());
+
+            ResultSet result = statement.executeQuery();
+
+            if (result.next()) {
+                return ArchiveMapper.toEntity(result);
+            }
+
+            throw new ArchiveNotFoundException(archive.getArchiveName());
+        } catch (SQLException e) {
+            if (NOT_UNIQUE_EXCEPTION_CODE.equals(e.getSQLState())) {
                 throw new ArchiveAlreadyExistsException(archive.getArchiveName());
             }
 
@@ -135,7 +175,7 @@ public class ArchiveRepositoryPostgresql implements ArchiveRepository {
     public Archive addFile(String archiveName, String fileName) {
         try (PreparedStatement statement = connection.prepareStatement("""
                 UPDATE archives
-                SET file_names = file_names || ?
+                SET file_names = array_append(file_names, ?)
                 WHERE archive_name = ?
                 RETURNING id, archive_name, file_names, created_at
                 """)) {

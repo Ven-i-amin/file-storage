@@ -35,33 +35,44 @@ public class ApplicationFactory {
     }
 
     public Runnable create() {
-        return createCli();
-    }
-
-    private Runnable createCli() {
         return switch (applicationType) {
             case CONSOLE -> {
-                ConsoleArchiveController controller = createConsoleArchiveController();
-                CommandInvoker commandInvoker = new CommandInvoker(createCommands(controller));
-                ConsoleArchiveCli cli = new ConsoleArchiveCli(commandInvoker);
+                ArchiveRepository archiveRepository = createArchiveRepository();
+                FileStorageRepository fileStorageRepository = createFileStorageRepository();
 
-                yield cli::run;
+                ArchiveStorageService archiveStorageService = createArchiveStorageService(
+                        archiveRepository,
+                        fileStorageRepository
+                );
+
+                ConsoleArchiveController controller = createConsoleArchiveController(archiveStorageService);
+
+                yield createCli(controller);
             }
             // TODO: implement application
             case APPLICATION -> throw new UnsupportedOperationException("application doesnt exist");
         };
     }
 
-    private ConsoleArchiveController createConsoleArchiveController() {
-        ArchiveStorageService archiveStorageService = createArchiveStorageService();
+    private Runnable createCli(ConsoleArchiveController controller) {
+        CommandInvoker commandInvoker = new CommandInvoker(createCommands(controller));
+        ConsoleArchiveCli cli = new ConsoleArchiveCli(commandInvoker);
+
+        return cli::run;
+    }
+
+    private ConsoleArchiveController createConsoleArchiveController(ArchiveStorageService archiveStorageService) {
         ConsoleExceptionHandler exceptionHandler = new ConsoleExceptionHandler();
 
         return new ConsoleArchiveController(archiveStorageService, exceptionHandler);
     }
 
-    private ArchiveStorageService createArchiveStorageService() {
-        ArchiveService archiveService = new ArchiveServiceImpl(createArchiveRepository());
-        StorageService storageService = new StorageServiceImpl(createFileStorageRepository());
+    private ArchiveStorageService createArchiveStorageService(
+            ArchiveRepository archiveRepository,
+            FileStorageRepository fileStorageRepository
+    ) {
+        ArchiveService archiveService = new ArchiveServiceImpl(archiveRepository);
+        StorageService storageService = new StorageServiceImpl(fileStorageRepository);
 
         return new ArchiveStorageServiceImpl(archiveService, storageService);
     }

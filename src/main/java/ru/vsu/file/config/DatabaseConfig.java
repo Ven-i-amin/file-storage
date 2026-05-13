@@ -31,9 +31,9 @@ public class DatabaseConfig {
         }
 
         return new DatabaseConfig(
-                getRequiredProperty(properties, "database.url"),
-                getRequiredProperty(properties, "database.user"),
-                getRequiredProperty(properties, "database.password")
+                getRequiredValue(properties, "database.url", "DATABASE_URL"),
+                getRequiredValue(properties, "database.user", "DATABASE_USER"),
+                getRequiredValue(properties, "database.password", "DATABASE_PASSWORD")
         );
     }
 
@@ -49,11 +49,17 @@ public class DatabaseConfig {
         return password;
     }
 
-    private static String getRequiredProperty(Properties properties, String name) {
-        String value = properties.getProperty(name);
+    private static String getRequiredValue(Properties properties, String propertyName, String environmentName) {
+        String value = System.getenv(environmentName);
 
         if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Property " + name + " is required");
+            value = properties.getProperty(propertyName);
+        }
+
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Property " + propertyName + " or environment variable " + environmentName + " is required"
+            );
         }
 
         return value;

@@ -7,7 +7,7 @@ public class FileStorageJavaApplication {
     public static void main(String[] args) {
         Runnable cli = new ApplicationFactory(
                 ApplicationType.CONSOLE,
-                RepositoryType.IN_MEMORY
+                RepositoryType.POSTGRE
         ).create();
         cli.run();
     }

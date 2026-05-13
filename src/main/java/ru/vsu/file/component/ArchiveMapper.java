@@ -8,6 +8,7 @@ import ru.vsu.file.model.request.ArchiveCreateRequest;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 
@@ -47,7 +48,7 @@ public class ArchiveMapper {
                     jdbcResult.getLong("id"),
                     jdbcResult.getString("archive_name"),
                     Arrays.asList((String[]) jdbcResult.getArray("file_names").getArray()),
-                    jdbcResult.getObject("created_at", Instant.class)
+                    jdbcResult.getObject("created_at", OffsetDateTime.class).toInstant()
                     );
         } catch (SQLException e) {
             e.printStackTrace();

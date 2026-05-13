@@ -11,10 +11,7 @@ import ru.vsu.file.console.command.Command;
 import ru.vsu.file.console.command.FileCommand;
 import ru.vsu.file.console.command.HelpCommand;
 import ru.vsu.file.controller.console.ConsoleArchiveController;
-import ru.vsu.file.repository.ArchiveRepository;
-import ru.vsu.file.repository.ArchiveRepositoryInMemory;
-import ru.vsu.file.repository.FileStorageRepository;
-import ru.vsu.file.repository.FileStorageRepositoryImpl;
+import ru.vsu.file.repository.*;
 import ru.vsu.file.service.ArchiveService;
 import ru.vsu.file.service.ArchiveServiceImpl;
 import ru.vsu.file.service.ArchiveStorageService;
@@ -22,6 +19,7 @@ import ru.vsu.file.service.ArchiveStorageServiceImpl;
 import ru.vsu.file.service.StorageService;
 import ru.vsu.file.service.StorageServiceImpl;
 
+import java.sql.*;
 import java.util.List;
 
 public class ApplicationFactory {
@@ -33,18 +31,21 @@ public class ApplicationFactory {
         this.repositoryType = repositoryType;
     }
 
-    public ConsoleArchiveCli createConsoleCli() {
+    public Runnable create() {
+        return createCli();
+    }
+
+    private Runnable createCli() {
         return switch (applicationType) {
             case CONSOLE -> {
                 ConsoleArchiveController controller = createConsoleArchiveController();
                 CommandInvoker commandInvoker = new CommandInvoker(createCommands(controller));
+                ConsoleArchiveCli cli = new ConsoleArchiveCli(commandInvoker);
 
-                yield new ConsoleArchiveCli(commandInvoker);
+                yield cli::run;
             }
-            // TODO: implement full application mode.
-            case APPLICATION -> throw new UnsupportedOperationException(
-                    "application type %s is not implemented".formatted(applicationType)
-            );
+            // TODO: implement application
+            case APPLICATION -> throw new UnsupportedOperationException("application doesnt exist");
         };
     }
 
@@ -65,10 +66,20 @@ public class ApplicationFactory {
     private ArchiveRepository createArchiveRepository() {
         return switch (repositoryType) {
             case IN_MEMORY -> new ArchiveRepositoryInMemory();
-            // TODO: implement Postgre repository.
-            case POSTGRE -> throw new UnsupportedOperationException(
-                    "repository type %s is not implemented".formatted(repositoryType)
-            );
+            case POSTGRE -> {
+                String url = "jdbc:postgresql://localhost:5432/filedb";
+
+                String user = "postgres";
+                String password = "1234";
+
+                try (Connection connection = DriverManager.getConnection(url, user, password)) {
+                    yield new ArchiveRepositoryPostgresql(connection);
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+
+                yield null;
+            }
         };
     }
 

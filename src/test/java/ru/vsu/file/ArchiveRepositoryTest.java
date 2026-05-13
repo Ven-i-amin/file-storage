@@ -1,5 +1,6 @@
 package ru.vsu.file;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ru.vsu.file.model.entity.Archive;
 import ru.vsu.file.repository.ArchiveRepository;
@@ -17,7 +18,8 @@ public class ArchiveRepositoryTest {
     ArchiveRepository archiveRepository = new ArchiveRepositoryInMemory(memory);
 
     @Test
-    void getArchive() {
+    @DisplayName("get archive from memory")
+    void getArchiveTest() {
         Archive archive = new Archive(
                 1L,
                 "archive2",
@@ -40,6 +42,7 @@ public class ArchiveRepositoryTest {
     }
 
     @Test
+    @DisplayName("save archive in memory")
     void saveArchiveTest() {
         Archive archive = new Archive(
                 null,
@@ -63,6 +66,7 @@ public class ArchiveRepositoryTest {
     }
 
     @Test
+    @DisplayName("add file to archive in memory")
     void addFileToArchiveTest() {
         Archive archive = new Archive(
                 10L,

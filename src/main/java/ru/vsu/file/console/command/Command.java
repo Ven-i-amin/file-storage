@@ -1,5 +1,7 @@
-package ru.vsu.file.console;
+package ru.vsu.file.console.command;
 
 public interface Command {
-    void execute();
+    String getName();
+
+    void execute(String[] args);
 }

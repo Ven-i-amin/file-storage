@@ -1,0 +1,87 @@
+package ru.vsu.file;
+
+import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
+import ru.vsu.file.config.ApplicationType;
+import ru.vsu.file.config.RepositoryType;
+import ru.vsu.file.console.CommandInvoker;
+import ru.vsu.file.console.ConsoleArchiveCli;
+import ru.vsu.file.console.command.ArchiveCommand;
+import ru.vsu.file.console.command.ArchivesCommand;
+import ru.vsu.file.console.command.Command;
+import ru.vsu.file.console.command.FileCommand;
+import ru.vsu.file.console.command.HelpCommand;
+import ru.vsu.file.controller.console.ConsoleArchiveController;
+import ru.vsu.file.repository.ArchiveRepository;
+import ru.vsu.file.repository.ArchiveRepositoryInMemory;
+import ru.vsu.file.repository.FileStorageRepository;
+import ru.vsu.file.repository.FileStorageRepositoryImpl;
+import ru.vsu.file.service.ArchiveService;
+import ru.vsu.file.service.ArchiveServiceImpl;
+import ru.vsu.file.service.ArchiveStorageService;
+import ru.vsu.file.service.ArchiveStorageServiceImpl;
+import ru.vsu.file.service.StorageService;
+import ru.vsu.file.service.StorageServiceImpl;
+
+import java.util.List;
+
+public class ApplicationFactory {
+    private final ApplicationType applicationType;
+    private final RepositoryType repositoryType;
+
+    public ApplicationFactory(ApplicationType applicationType, RepositoryType repositoryType) {
+        this.applicationType = applicationType;
+        this.repositoryType = repositoryType;
+    }
+
+    public ConsoleArchiveCli createConsoleCli() {
+        return switch (applicationType) {
+            case CONSOLE -> {
+                ConsoleArchiveController controller = createConsoleArchiveController();
+                CommandInvoker commandInvoker = new CommandInvoker(createCommands(controller));
+
+                yield new ConsoleArchiveCli(commandInvoker);
+            }
+            // TODO: implement full application mode.
+            case APPLICATION -> throw new UnsupportedOperationException(
+                    "application type %s is not implemented".formatted(applicationType)
+            );
+        };
+    }
+
+    private ConsoleArchiveController createConsoleArchiveController() {
+        ArchiveStorageService archiveStorageService = createArchiveStorageService();
+        ConsoleExceptionHandler exceptionHandler = new ConsoleExceptionHandler();
+
+        return new ConsoleArchiveController(archiveStorageService, exceptionHandler);
+    }
+
+    private ArchiveStorageService createArchiveStorageService() {
+        ArchiveService archiveService = new ArchiveServiceImpl(createArchiveRepository());
+        StorageService storageService = new StorageServiceImpl(createFileStorageRepository());
+
+        return new ArchiveStorageServiceImpl(archiveService, storageService);
+    }
+
+    private ArchiveRepository createArchiveRepository() {
+        return switch (repositoryType) {
+            case IN_MEMORY -> new ArchiveRepositoryInMemory();
+            // TODO: implement Postgre repository.
+            case POSTGRE -> throw new UnsupportedOperationException(
+                    "repository type %s is not implemented".formatted(repositoryType)
+            );
+        };
+    }
+
+    private FileStorageRepository createFileStorageRepository() {
+        return new FileStorageRepositoryImpl("storage");
+    }
+
+    private List<Command> createCommands(ConsoleArchiveController controller) {
+        return List.of(
+                new HelpCommand(),
+                new ArchivesCommand(controller),
+                new ArchiveCommand(controller),
+                new FileCommand(controller)
+        );
+    }
+}

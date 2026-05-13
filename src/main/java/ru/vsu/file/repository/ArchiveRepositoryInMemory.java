@@ -137,23 +137,13 @@ public class ArchiveRepositoryInMemory implements ArchiveRepository {
     public Archive addFiles(String archiveName, List<String> fileNames) {
         Archive archive = getArchive(archiveName);
 
-        List<String> currentFileNames = archive.getFileNames();
-        List<String> newFileNames = List.copyOf(fileNames);
-
-        ensureUniqueFileNames(archiveName, newFileNames);
-
-        for (String fileName : newFileNames) {
-            if (currentFileNames.contains(fileName)) {
-                throw new FileAlreadyExistsException(archiveName, fileName);
-            }
+        if (archive == null) {
+            throw new ArchiveNotFoundException(archiveName);
         }
 
-        List<String> updatedFileNames = Stream.concat(
-                currentFileNames.stream(),
-                newFileNames.stream()
-        ).toList();
-
-        archive.setFileNames(updatedFileNames);
+        for (String fileName : fileNames) {
+            addFile(archiveName, fileName);
+        }
 
         return new Archive(archive);
     }

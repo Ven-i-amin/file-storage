@@ -1,4 +1,6 @@
-package ru.vsu.file.console.command;
+package ru.vsu.file.console;
+
+import ru.vsu.file.console.command.Command;
 
 import java.util.Arrays;
 import java.util.List;

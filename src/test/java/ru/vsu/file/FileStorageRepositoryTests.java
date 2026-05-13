@@ -1,6 +1,7 @@
 package ru.vsu.file;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ru.vsu.file.model.dto.FileDto;
@@ -29,6 +30,7 @@ class FileStorageRepositoryTests {
 	}
 
 	@Test
+	@DisplayName("create archive in local storage")
 	void createArchiveTest() {
 		archiveRepository.saveArchive("archive");
 
@@ -38,6 +40,7 @@ class FileStorageRepositoryTests {
 	}
 
 	@Test
+	@DisplayName("save file to archive in local storage")
 	void saveFileTest() throws IOException {
 		Files.createDirectory(tempDir.resolve("archive"));
 
@@ -65,6 +68,7 @@ class FileStorageRepositoryTests {
 	}
 
 	@Test
+	@DisplayName("update archive in local storage")
 	void updateArchive() throws IOException {
 		Files.createDirectory(tempDir.resolve("archive"));
 
@@ -76,6 +80,7 @@ class FileStorageRepositoryTests {
 	}
 
 	@Test
+	@DisplayName("remove archive from local storage")
 	void removeArchiveTest() throws IOException {
 		Files.createDirectory(tempDir.resolve("archive"));
 

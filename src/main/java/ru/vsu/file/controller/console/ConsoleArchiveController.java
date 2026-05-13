@@ -1,4 +1,4 @@
-package ru.vsu.file.control.console;
+package ru.vsu.file.controller.console;
 
 import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
 import ru.vsu.file.component.exception.handler.ExceptionHandler;

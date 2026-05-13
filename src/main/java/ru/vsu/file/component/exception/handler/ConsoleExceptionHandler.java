@@ -1,7 +1,4 @@
 package ru.vsu.file.component.exception.handler;
-
-import ru.vsu.file.component.exception.*;
-
 public class ConsoleExceptionHandler implements ExceptionHandler<String> {
     public String handle(Exception exception) {
         if (isExecutionException(exception)) {

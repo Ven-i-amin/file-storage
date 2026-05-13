@@ -8,10 +8,6 @@ import ru.vsu.file.model.request.ArchiveCreateRequest;
 import java.util.List;
 
 public class ArchiveMapper {
-    private ArchiveMapper() {
-        /* This utility class should not be instantiated */
-        }
-
     public static ArchiveDto toDto(Archive archive) {
         return new ArchiveDto(
                 archive.getArchiveName(),
@@ -33,7 +29,8 @@ public class ArchiveMapper {
         return new Archive(
                 null,
                 archiveDto.archiveName(),
-                archiveDto.files().stream()
+                archiveDto.files()
+                        .stream()
                         .map(FileDto::fileName)
                         .toList(),
                 null

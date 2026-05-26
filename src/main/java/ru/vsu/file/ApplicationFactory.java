@@ -1,8 +1,16 @@
 package ru.vsu.file;
 
+import jakarta.servlet.MultipartConfigElement;
+import org.apache.catalina.Context;
+import org.apache.catalina.LifecycleException;
+import org.apache.catalina.Wrapper;
+import org.apache.catalina.startup.Tomcat;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.DispatcherServlet;
 import ru.vsu.file.component.exception.handler.ConsoleExceptionHandler;
+import ru.vsu.file.config.ApplicationConfig;
 import ru.vsu.file.config.ApplicationType;
-import ru.vsu.file.config.DatabaseConfig;
+import ru.vsu.file.config.WebConfig;
 import ru.vsu.file.config.RepositoryType;
 import ru.vsu.file.console.CommandInvoker;
 import ru.vsu.file.console.ConsoleArchiveCli;
@@ -12,6 +20,7 @@ import ru.vsu.file.console.command.Command;
 import ru.vsu.file.console.command.FileCommand;
 import ru.vsu.file.console.command.HelpCommand;
 import ru.vsu.file.controller.console.ConsoleArchiveController;
+import ru.vsu.file.controller.spring.ArchiveController;
 import ru.vsu.file.repository.ArchiveRepository;
 import ru.vsu.file.repository.ArchiveRepositoryInMemory;
 import ru.vsu.file.repository.FileStorageRepository;
@@ -30,48 +39,73 @@ import java.sql.SQLException;
 import java.util.List;
 
 public class ApplicationFactory {
-    private final ApplicationType applicationType;
-    private final RepositoryType repositoryType;
+    public static Runnable create(ApplicationType applicationType, RepositoryType repositoryType) {
+        ArchiveRepository archiveRepository = createArchiveRepository(repositoryType);
+        FileStorageRepository fileStorageRepository = createFileStorageRepository();
 
-    public ApplicationFactory(ApplicationType applicationType, RepositoryType repositoryType) {
-        this.applicationType = applicationType;
-        this.repositoryType = repositoryType;
-    }
+        ArchiveStorageService archiveStorageService = createArchiveStorageService(
+                archiveRepository,
+                fileStorageRepository
+        );
 
-    public Runnable create() {
         return switch (applicationType) {
-            case CONSOLE -> {
-                ArchiveRepository archiveRepository = createArchiveRepository();
-                FileStorageRepository fileStorageRepository = createFileStorageRepository();
-
-                ArchiveStorageService archiveStorageService = createArchiveStorageService(
-                        archiveRepository,
-                        fileStorageRepository
-                );
-
-                ConsoleArchiveController controller = createConsoleArchiveController(archiveStorageService);
-
-                yield createCli(controller);
-            }
-            // TODO: implement application
-            case APPLICATION -> throw new UnsupportedOperationException("application doesnt exist");
+            case CONSOLE -> createConsoleApplication(
+                    createConsoleArchiveController(archiveStorageService)
+            );
+            case SPRING -> createSpringApplication(
+                    createArchiveController(archiveStorageService)
+            );
         };
     }
 
-    private Runnable createCli(ConsoleArchiveController controller) {
+    private static Runnable createConsoleApplication(ConsoleArchiveController controller) {
         CommandInvoker commandInvoker = new CommandInvoker(createCommands(controller));
         ConsoleArchiveCli cli = new ConsoleArchiveCli(commandInvoker);
 
         return cli::run;
     }
 
-    private ConsoleArchiveController createConsoleArchiveController(ArchiveStorageService archiveStorageService) {
+    private static Runnable createSpringApplication(ArchiveController controller) {
+        return () -> {
+            AnnotationConfigWebApplicationContext annotationConfig = new AnnotationConfigWebApplicationContext();
+
+            annotationConfig.register(WebConfig.class);
+            annotationConfig.addBeanFactoryPostProcessor(bf ->
+                    bf.registerSingleton("archiveController", controller)
+            );
+
+            DispatcherServlet dispatcherServlet = new DispatcherServlet(annotationConfig);
+
+            Tomcat tomcat = new Tomcat();
+            tomcat.setPort(ApplicationConfig.loadServerPort());
+            tomcat.getConnector();
+
+            Context tomcatContext = tomcat.addContext("", null);
+            tomcatContext.setAllowCasualMultipartParsing(true);
+            Wrapper wrapper = Tomcat.addServlet(tomcatContext, "dispatcher", dispatcherServlet);
+            wrapper.setMultipartConfigElement(new MultipartConfigElement("", -1L, -1L, 0));
+            tomcatContext.addServletMappingDecoded("/*", "dispatcher");
+
+            try {
+                tomcat.start();
+                tomcat.getServer().await();
+            } catch (LifecycleException e) {
+                throw new RuntimeException(e);
+            }
+        };
+    }
+
+    private static ConsoleArchiveController createConsoleArchiveController(ArchiveStorageService archiveStorageService) {
         ConsoleExceptionHandler exceptionHandler = new ConsoleExceptionHandler();
 
         return new ConsoleArchiveController(archiveStorageService, exceptionHandler);
     }
 
-    private ArchiveStorageService createArchiveStorageService(
+    private static ArchiveController createArchiveController(ArchiveStorageService archiveStorageService) {
+        return new ArchiveController(archiveStorageService);
+    }
+
+    private static ArchiveStorageService createArchiveStorageService(
             ArchiveRepository archiveRepository,
             FileStorageRepository fileStorageRepository
     ) {
@@ -81,17 +115,17 @@ public class ApplicationFactory {
         return new ArchiveStorageServiceImpl(archiveService, storageService);
     }
 
-    private ArchiveRepository createArchiveRepository() {
+    private static ArchiveRepository createArchiveRepository(RepositoryType repositoryType) {
         return switch (repositoryType) {
             case IN_MEMORY -> new ArchiveRepositoryInMemory();
             case POSTGRE -> {
-                DatabaseConfig databaseConfig = DatabaseConfig.load();
+                ApplicationConfig applicationConfig = ApplicationConfig.load();
 
                 try {
                     Connection connection = DriverManager.getConnection(
-                            databaseConfig.getUrl(),
-                            databaseConfig.getUser(),
-                            databaseConfig.getPassword()
+                            applicationConfig.getUrl(),
+                            applicationConfig.getUser(),
+                            applicationConfig.getPassword()
                     );
                     yield new ArchiveRepositoryPostgresql(connection);
                 } catch (SQLException e) {
@@ -101,11 +135,11 @@ public class ApplicationFactory {
         };
     }
 
-    private FileStorageRepository createFileStorageRepository() {
+    private static FileStorageRepository createFileStorageRepository() {
         return new FileStorageRepositoryImpl("storage");
     }
 
-    private List<Command> createCommands(ConsoleArchiveController controller) {
+    private static List<Command> createCommands(ConsoleArchiveController controller) {
         return List.of(
                 new HelpCommand(),
                 new ArchivesCommand(controller),

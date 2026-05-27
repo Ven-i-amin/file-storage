@@ -1,7 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '4.0.6'
-	id 'io.spring.dependency-management' version '1.1.7'
+	id 'application'
 }
 
 group = 'ru.vsu'
@@ -18,11 +17,38 @@ repositories {
 }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	implementation 'org.postgresql:postgresql:42.7.4'
+
+    implementation 'org.springframework:spring-webmvc:6.2.7'
+    implementation 'org.apache.tomcat.embed:tomcat-embed-core:10.1.40'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.3'
+
+	testImplementation platform('org.junit:junit-bom:5.12.2')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testImplementation 'org.assertj:assertj-core:3.27.3'
+	testImplementation 'org.testcontainers:junit-jupiter:1.21.4'
+	testImplementation 'org.testcontainers:postgresql:1.21.4'
+
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.16'
+}
+
+application {
+	mainClass = 'ru.vsu.file.FileStorageJavaApplication'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.compilerArgs << '-parameters'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+
+	if (!System.getenv('DOCKER_HOST')) {
+		def dockerSocket = file("${System.properties['user.home']}/.docker/run/docker.sock")
+		if (dockerSocket.exists()) {
+			environment 'DOCKER_HOST', "unix://${dockerSocket.absolutePath}"
+		}
+	}
 }

@@ -1,13 +1,13 @@
 package ru.vsu.file;
 
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
+import ru.vsu.file.config.ApplicationType;
+import ru.vsu.file.config.RepositoryType;
 
-@SpringBootApplication
 public class FileStorageJavaApplication {
-
-	public static void main(String[] args) {
-		SpringApplication.run(FileStorageJavaApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        ApplicationFactory.create(
+                ApplicationType.SPRING,
+                RepositoryType.POSTGRE
+        ).run();
+    }
 }

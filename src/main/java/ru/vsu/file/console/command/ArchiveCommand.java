@@ -24,16 +24,12 @@ public class ArchiveCommand implements Command {
         ConsoleCommandSupport.executeSafely(() -> {
             ConsoleCommandSupport.requireLength(args, 1, "Недостаточно аргументов для archive");
 
-            if ("get".equals(args[0])) {
-                get(args);
-            } else if ("create".equals(args[0])) {
-                create(args);
-            } else if ("rename".equals(args[0])) {
-                rename(args);
-            } else if ("delete".equals(args[0])) {
-                delete(args);
-            } else {
-                System.out.println("Неизвестная подкоманда archive. Введите help.");
+            switch (args[0]) {
+                case "get" -> get(args);
+                case "create" -> create(args);
+                case "rename" -> rename(args);
+                case "delete" -> delete(args);
+                case null, default -> System.out.println("Неизвестная подкоманда archive. Введите help.");
             }
         });
     }

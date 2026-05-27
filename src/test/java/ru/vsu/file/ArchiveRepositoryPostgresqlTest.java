@@ -25,6 +25,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 public class ArchiveRepositoryPostgresqlTest {
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
+            .withExposedPorts(5432)
             .withDatabaseName("filedb")
             .withUsername("postgres")
             .withPassword("1234");
